@@ -483,7 +483,7 @@ const AdminApp = {
       return `
         <tr>
           <td>
-            <img src="${p.image}" class="table-thumb" alt="${p.title}" onerror="this.src='assets/images/product_hoodie_1793575280654.jpg'">
+            <img src="${p.image}" class="table-thumb" alt="${p.title}" loading="lazy" decoding="async" onerror="this.src='assets/images_opt/product_hoodie_1793575280654.jpg'">
           </td>
           <td>
             <div style="font-weight: 600; color: var(--text-primary);">${p.title}</div>
@@ -522,7 +522,7 @@ const AdminApp = {
       const customer = o.customer || {};
       const itemsHtml = (o.items || []).map(item => `
         <div style="display:flex; align-items:center; gap:8px; margin-bottom:4px;">
-          <img src="${item.image || 'assets/images/product_hoodie_1793575280654.jpg'}" style="width:28px; height:34px; object-fit:cover; border-radius:2px;">
+          <img src="${item.image || 'assets/images_opt/product_hoodie_1793575280654.jpg'}" loading="lazy" decoding="async" style="width:28px; height:34px; object-fit:cover; border-radius:4px;">
           <span>${item.title} - <strong>Size: ${item.size}</strong> × ${item.quantity}</span>
         </div>
       `).join('');
@@ -809,7 +809,7 @@ const AdminApp = {
       if (previewImg && previewImg.src && !previewImg.src.endsWith('/')) {
         imageUrl = previewImg.src;
       } else {
-        imageUrl = 'assets/images/product_hoodie_1793575280654.jpg';
+        imageUrl = 'assets/images_opt/product_hoodie_1793575280654.jpg';
       }
     }
 
@@ -856,7 +856,7 @@ const AdminApp = {
     } catch (_) { }
 
     // 3. Instant UI feedback
-    const msg = id ? '✓ Product updated successfully' : '✓ Product confirmed! Displaying live on the storefront lookbook...';
+    const msg = id ? '✓ Product updated successfully' : '✓ Product confirmed! Displaying live on the storefront...';
     if (window.StoreApp) window.StoreApp.showToast(msg);
     this.closeProductModal();
 

@@ -39,14 +39,11 @@ const StoreApp = {
 
       navLogo: document.getElementById('nav-logo'),
       navShop: document.getElementById('nav-shop'),
-      navLookbook: document.getElementById('nav-lookbook'),
-      navClientPortal: document.getElementById('nav-client-portal'),
+      navOrders: document.getElementById('nav-orders'),
       navAdmin: document.getElementById('nav-admin'),
       cartBtn: document.getElementById('cart-btn'),
       cartCount: document.getElementById('cart-count'),
       mobileCartCount: document.getElementById('mobile-cart-count'),
-      navWishlistBtn: document.getElementById('nav-wishlist-btn'),
-      wishlistCount: document.getElementById('wishlist-count'),
       navSearchInput: document.getElementById('nav-search-input'),
       floatingCartBtn: document.getElementById('floating-cart-btn'),
       floatingCartCount: document.getElementById('floating-cart-count'),
@@ -62,9 +59,7 @@ const StoreApp = {
       mobileGlassNav: document.getElementById('mobile-glass-nav'),
       mobileNavClose: document.getElementById('mobile-nav-close'),
       mobileNavShop: document.getElementById('mobile-nav-shop'),
-      mobileNavLookbook: document.getElementById('mobile-nav-lookbook'),
-      mobileNavPortal: document.getElementById('mobile-nav-portal'),
-      mobileNavAdmin: document.getElementById('mobile-nav-admin'),
+      mobileNavOrders: document.getElementById('mobile-nav-orders'),
 
       productsGrid: document.getElementById('products-grid'),
       categoryChips: document.querySelectorAll('#category-filter-container .category-chip'),
@@ -221,7 +216,7 @@ const StoreApp = {
         clearTimeout(searchTimeout);
         searchTimeout = setTimeout(() => {
           this.loadProducts();
-        }, 300);
+        }, 120);
       });
     }
 
@@ -239,21 +234,8 @@ const StoreApp = {
       this.elements.floatingCartBtn.addEventListener('click', () => this.toggleCartDrawer(true));
     }
 
-    if (this.elements.navWishlistBtn) {
-      this.elements.navWishlistBtn.addEventListener('click', () => this.showCustomerDashboard('wishlist'));
-    }
-
-    if (this.elements.navLookbook) {
-      this.elements.navLookbook.addEventListener('click', (e) => {
-        e.preventDefault();
-        this.showView('storefront');
-        const el = document.getElementById('category-filter-container');
-        if (el) el.scrollIntoView({ behavior: 'auto' });
-      });
-    }
-
-    if (this.elements.navClientPortal) {
-      this.elements.navClientPortal.addEventListener('click', (e) => {
+    if (this.elements.navOrders) {
+      this.elements.navOrders.addEventListener('click', (e) => {
         e.preventDefault();
         this.showCustomerDashboard('orders');
       });
@@ -285,34 +267,11 @@ const StoreApp = {
       });
     }
 
-    if (this.elements.mobileNavLookbook) {
-      this.elements.mobileNavLookbook.addEventListener('click', (e) => {
-        e.preventDefault();
-        if (this.elements.mobileGlassNav) this.elements.mobileGlassNav.classList.remove('active');
-        this.showView('storefront');
-        const el = document.getElementById('category-filter-container');
-        if (el) el.scrollIntoView({ behavior: 'auto' });
-      });
-    }
-
-    if (this.elements.mobileNavPortal) {
-      this.elements.mobileNavPortal.addEventListener('click', (e) => {
+    if (this.elements.mobileNavOrders) {
+      this.elements.mobileNavOrders.addEventListener('click', (e) => {
         e.preventDefault();
         if (this.elements.mobileGlassNav) this.elements.mobileGlassNav.classList.remove('active');
         this.showCustomerDashboard('orders');
-      });
-    }
-
-    if (this.elements.mobileNavAdmin) {
-      this.elements.mobileNavAdmin.addEventListener('click', (e) => {
-        e.preventDefault();
-        if (this.elements.mobileGlassNav) this.elements.mobileGlassNav.classList.remove('active');
-        if (this.adminLoggedIn) {
-          this.showView('adminDashboard');
-          if (window.AdminApp) window.AdminApp.loadDashboard();
-        } else {
-          this.showView('adminLogin');
-        }
       });
     }
 
@@ -325,7 +284,7 @@ const StoreApp = {
           }
           this.showView('storefront');
           this.loadProducts();
-        }, 300);
+        }, 120);
       });
     }
 
@@ -536,7 +495,7 @@ const StoreApp = {
     window.scrollTo({ top: 0, behavior: 'auto' });
 
     if (this.elements.navShop) this.elements.navShop.classList.toggle('active', viewKey === 'storefront');
-    if (this.elements.navClientPortal) this.elements.navClientPortal.classList.toggle('active', viewKey === 'customerDashboard');
+    if (this.elements.navOrders) this.elements.navOrders.classList.toggle('active', viewKey === 'customerDashboard');
     if (this.elements.navAdmin) this.elements.navAdmin.classList.toggle('active', viewKey === 'adminDashboard' || viewKey === 'adminLogin');
   },
 
@@ -622,8 +581,6 @@ const StoreApp = {
       return;
     }
 
-    const wishlistIds = window.GT_PRODUCTS_STORE ? window.GT_PRODUCTS_STORE.getWishlist() : [];
-
     container.innerHTML = this.products.map(p => {
       const sizes = p.sizes || ['XS', 'S', 'M', 'L', 'XL', 'XXL'];
       const sizeStock = p.sizeStock || {};
@@ -638,24 +595,15 @@ const StoreApp = {
       if (totalStock === 0) stockTag = 'Sold Out';
       else if (totalStock <= 5) stockTag = `Only ${totalStock} left`;
 
-      const isWishlisted = wishlistIds.includes(p.id);
-      const ratingVal = p.rating || 4.9;
-      const reviewsCount = p.reviewsCount || (p.reviews ? p.reviews.length : 42);
-
       const colorDotsHtml = (p.colors && p.colors.length)
         ? `<div class="card-color-dots">${p.colors.map(c => `<span class="card-color-dot" style="background-color: ${c.hex};" title="${c.name}"></span>`).join('')}</div>`
         : '';
 
       return `
         <div class="product-card" onclick="StoreApp.openProductDetail('${p.id}')">
-          <button class="card-wishlist-btn ${isWishlisted ? 'active' : ''}" data-product-id="${p.id}" onclick="event.stopPropagation(); StoreApp.toggleWishlist('${p.id}')" aria-label="Save to Wishlist">
-            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>
-            </svg>
-          </button>
           <div class="product-image-wrap">
             <span class="product-card-badge">${p.badge || 'New'}</span>
-            <img src="${p.image}" class="product-img" alt="${p.title}" loading="lazy" decoding="async" onerror="this.src='assets/images/product_hoodie_1793575280654.jpg'">
+            <img src="${p.image}" class="product-img" alt="${p.title}" loading="lazy" decoding="async" onerror="this.src='assets/images_opt/product_hoodie_1793575280654.jpg'">
             <div class="product-card-quick-sizes">
               ${quickSizesHtml}
             </div>
@@ -702,7 +650,7 @@ const StoreApp = {
 
     if (this.elements.detailImage) {
       this.elements.detailImage.innerHTML = `
-        <img src="${product.image}" id="detail-active-main-img" class="detail-img" alt="${product.title}" onerror="this.src='assets/images/product_hoodie_1793575280654.jpg'">
+        <img src="${product.image}" id="detail-active-main-img" class="detail-img" alt="${product.title}" decoding="async" onerror="this.src='assets/images_opt/product_hoodie_1793575280654.jpg'">
       `;
     }
     if (this.elements.detailCategory) this.elements.detailCategory.textContent = product.category;
@@ -716,7 +664,7 @@ const StoreApp = {
       const gallery = (product.gallery && product.gallery.length) ? product.gallery : [product.image];
       this.elements.detailGalleryThumbnails.innerHTML = gallery.map((imgSrc, idx) => `
         <button type="button" class="detail-thumb-btn ${idx === 0 ? 'active' : ''}" onclick="StoreApp.selectDetailGalleryImage('${imgSrc}', this)">
-          <img src="${imgSrc}" alt="${product.title} view ${idx + 1}" onerror="this.src='assets/images/product_hoodie_1793575280654.jpg'">
+          <img src="${imgSrc}" alt="${product.title} view ${idx + 1}" decoding="async" onerror="this.src='assets/images_opt/product_hoodie_1793575280654.jpg'">
         </button>
       `).join('');
     }
@@ -957,7 +905,7 @@ const StoreApp = {
             <path d="M16 10a4 4 0 0 1-8 0"></path>
           </svg>
           <p style="font-size: 16px; margin-bottom: 14px;">Your bag is empty.</p>
-          <button class="btn btn-secondary" onclick="StoreApp.toggleCartDrawer(false)">Explore Lookbook</button>
+          <button class="btn btn-secondary" onclick="StoreApp.toggleCartDrawer(false)">Explore Collection</button>
         </div>
       `;
       this.elements.cartSubtotal.textContent = '₦0';
@@ -971,7 +919,7 @@ const StoreApp = {
     container.innerHTML = this.cart.map((item, idx) => `
       <div class="cart-item">
         <div class="cart-item-thumb">
-          <img src="${item.image}" alt="${item.title}" onerror="this.src='assets/images/product_hoodie_1793575280654.jpg'">
+          <img src="${item.image}" alt="${item.title}" decoding="async" onerror="this.src='assets/images_opt/product_hoodie_1793575280654.jpg'">
         </div>
         <div class="cart-item-info">
           <span class="cart-item-title">${item.title}</span>
@@ -1109,10 +1057,10 @@ const StoreApp = {
 
     if (!wishProds.length) {
       grid.innerHTML = `
-        <div style="grid-column: 1 / -1; text-align: center; padding: 48px 20px; background: rgba(0,0,0,0.2); border-radius: 8px; border: 1px dashed var(--glass-border);">
-          <p style="font-size: 15px; margin-bottom: 12px; color: var(--text-primary);">Your curated silhouette wishlist is currently empty.</p>
-          <p style="font-size: 13px; color: var(--text-secondary); margin-bottom: 18px;">Click the heart icon on any garment in the lookbook to save it here for private acquisition.</p>
-          <button class="btn" onclick="StoreApp.showView('storefront')">Explore Boutique Lookbook</button>
+        <div style="grid-column: 1 / -1; text-align: center; padding: 48px 20px; background: rgba(0,0,0,0.2); border-radius: 16px; border: 1px dashed var(--glass-border);">
+          <p style="font-size: 15px; margin-bottom: 12px; color: var(--text-primary);">Your saved collection is currently empty.</p>
+          <p style="font-size: 13px; color: var(--text-secondary); margin-bottom: 18px;">Explore our latest arrivals and save items you want to purchase later.</p>
+          <button class="btn" onclick="StoreApp.showView('storefront')">Explore Collection</button>
         </div>
       `;
       return;
@@ -1121,7 +1069,7 @@ const StoreApp = {
     grid.innerHTML = wishProds.map(p => `
       <div class="product-card" onclick="StoreApp.openProductDetail('${p.id}')">
         <div class="product-image-wrap">
-          <img src="${p.image}" class="product-img" alt="${p.title}" onerror="this.src='assets/images/product_hoodie_1793575280654.jpg'">
+          <img src="${p.image}" class="product-img" alt="${p.title}" loading="lazy" decoding="async" onerror="this.src='assets/images_opt/product_hoodie_1793575280654.jpg'">
         </div>
         <div class="product-info">
           <div class="product-meta-row">
@@ -1196,27 +1144,6 @@ const StoreApp = {
         total: 53000,
         method: 'Priority Insured Courier'
       });
-    }
-  },
-      </div>
-    `).join('');
-
-    const subtotal = this.cart.reduce((sum, item) => sum + (item.price * item.quantity), 0);
-    const shipping = subtotal >= 120000 ? 0 : this.shippingFee;
-    const total = subtotal + shipping;
-
-    this.elements.cartSubtotal.textContent = '₦' + subtotal.toLocaleString();
-    this.elements.cartShipping.textContent = shipping === 0 ? 'Complimentary' : '₦' + shipping.toLocaleString();
-    this.elements.cartTotal.textContent = '₦' + total.toLocaleString();
-
-    const progressPercent = Math.min(100, Math.round((subtotal / 120000) * 100));
-    this.elements.shippingProgressBar.style.width = progressPercent + '%';
-
-    if (subtotal >= 120000) {
-      this.elements.shippingProgressText.textContent = '✨ You unlocked Complimentary Nationwide Dispatch!';
-    } else {
-      const remaining = 120000 - subtotal;
-      this.elements.shippingProgressText.textContent = `Add ₦${remaining.toLocaleString()} more for Complimentary Dispatch`;
     }
   },
 
@@ -1309,7 +1236,7 @@ const StoreApp = {
         customizations: {
           title: 'GINGERTRENDZ',
           description: 'Payment for luxury garments',
-          logo: window.location.origin + '/assets/images/logo.jpg',
+          logo: window.location.origin + '/assets/images_opt/logo.jpg',
         },
         callback: async (paymentResponse) => {
           orderPayload.paymentDetails = paymentResponse;
@@ -1381,7 +1308,7 @@ const StoreApp = {
       this.saveCartToStorage();
       this.showReceipt(offlineOrder);
       this.loadProducts();
-      this.showToast('✦ Order confirmed! Receipt & tracking available in Client Portal.');
+      this.showToast('✦ Order confirmed! Receipt & tracking available in My Orders.');
     }
   },
 

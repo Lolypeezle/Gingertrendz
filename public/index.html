@@ -8,10 +8,10 @@
     content="GINGERTRENDZ - The Fashion Disciples. Luxury Editorial Streetwear & Contemporary Silhouette">
   <title>GINGERTRENDZ | The Fashion Disciples | Luxury Editorial Boutique</title>
 
-  <link rel="icon" type="image/jpeg" href="assets/images/logo.jpg">
-  <link rel="preload" as="image" href="assets/images/hero_banner.jpg?v=trendhigh9.0">
-  <link rel="stylesheet" href="styles.css?v=trendhigh9.4">
-  <script src="https://checkout.flutterwave.com/v3.js"></script>
+  <link rel="icon" type="image/jpeg" href="assets/images_opt/logo.jpg">
+  <link rel="preload" as="image" href="assets/images_opt/hero_banner.jpg?v=trendhigh9.5" fetchpriority="high">
+  <link rel="stylesheet" href="styles.css?v=trendhigh9.5">
+  <script src="https://checkout.flutterwave.com/v3.js" defer></script>
 </head>
 
 <body>
@@ -21,13 +21,12 @@
       <nav class="header-nav">
         <ul>
           <li><a href="#" class="nav-link active" data-view="storefront-view" id="nav-shop">Shop</a></li>
-          <li><a href="#" class="nav-link" id="nav-lookbook">Lookbook</a></li>
-          <li><a href="#" class="nav-link" id="nav-client-portal">Client Portal</a></li>
+          <li><a href="#" class="nav-link" id="nav-orders">My Orders</a></li>
         </ul>
       </nav>
 
       <a href="#" class="logo-centered" id="nav-logo">
-        <img src="assets/images/logo.jpg" alt="Logo" class="site-logo">
+        <img src="assets/images_opt/logo.jpg" alt="Logo" class="site-logo">
         <span class="brand-sub">THE FASHION DISCIPLES</span>
       </a>
 
@@ -38,16 +37,8 @@
             <circle cx="11" cy="11" r="8"></circle>
             <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
           </svg>
-          <input type="text" id="nav-search-input" placeholder="Search silhouettes..." aria-label="Search Silhouettes">
+          <input type="text" id="nav-search-input" placeholder="Search collection..." aria-label="Search Collection">
         </div>
-
-        <button class="nav-action-pill" id="nav-wishlist-btn" aria-label="View Wishlist">
-          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none"
-            stroke="currentColor" stroke-width="2">
-            <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>
-          </svg>
-          <span class="pill-count" id="wishlist-count">0</span>
-        </button>
 
         <button class="cart-toggle nav-action-pill" id="cart-btn" aria-label="Shopping Cart">
           <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
@@ -80,9 +71,7 @@
       </div>
       <div class="mobile-nav-links">
         <a href="#" class="mobile-nav-link active" id="mobile-nav-shop">Shop Collection</a>
-        <a href="#" class="mobile-nav-link" id="mobile-nav-lookbook">Lookbook & Drops</a>
-        <a href="#" class="mobile-nav-link" id="mobile-nav-portal">Client Portal & Orders</a>
-        <a href="#portal" class="mobile-nav-link" id="mobile-nav-admin">Admin Console</a>
+        <a href="#" class="mobile-nav-link" id="mobile-nav-orders">My Orders & Tracking</a>
       </div>
     </div>
   </div>
@@ -93,8 +82,8 @@
 
       <div class="hero">
         <div class="hero-bg-media">
-          <img src="assets/images/hero_banner.jpg?v=trendhigh9.0" alt="The Fashion Disciples Collection"
-            class="hero-img">
+          <img src="assets/images_opt/hero_banner.jpg?v=trendhigh9.5" alt="The Fashion Disciples Collection"
+            class="hero-img" fetchpriority="high" decoding="async">
         </div>
         <div class="hero-overlay"></div>
         <div class="container hero-inner">
@@ -178,7 +167,7 @@
 
     </section>
 
-    <!-- Customer Dashboard / Client Portal View -->
+    <!-- Customer Orders & Dashboard View -->
     <section id="customer-dashboard-view" class="view-section">
       <div class="container customer-dashboard-container">
         
@@ -189,9 +178,9 @@
               <line x1="19" y1="12" x2="5" y2="12"></line>
               <polyline points="12 19 5 12 12 5"></polyline>
             </svg>
-            Return to Boutique Lookbook
+            Return to Storefront
           </button>
-          <span class="portal-badge-pill">Client Portal • Private Lookbook Collector</span>
+          <span class="portal-badge-pill">Member Order History & Tracking</span>
         </div>
 
         <div class="client-profile-glass-card">
@@ -201,10 +190,10 @@
           <div class="profile-info-group">
             <div class="profile-title-row">
               <h1 class="profile-name" id="client-profile-name">The Fashion Disciple</h1>
-              <span class="vip-status-pill">Black Label Collector</span>
+              <span class="vip-status-pill">Black Label Member</span>
             </div>
             <p class="profile-meta" id="client-profile-meta">
-              <span>Client ID: <strong class="font-mono">GT-COLLECTOR-2026</strong></span>
+              <span>Member ID: <strong class="font-mono">GT-MEMBER-2026</strong></span>
               <span class="sep">•</span>
               <span id="client-profile-email">thefashiondisciples@gmail.com</span>
               <span class="sep">•</span>
@@ -224,9 +213,9 @@
           </button>
           <button class="dash-tab-btn" data-dash-tab="wishlist">
             <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>
+              <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path>
             </svg>
-            Curated Wishlist (<span id="dash-wishlist-count">0</span>)
+            Saved Items (<span id="dash-wishlist-count">0</span>)
           </button>
           <button class="dash-tab-btn" data-dash-tab="addresses">
             <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -308,11 +297,11 @@
           </div>
         </div>
 
-        <!-- Wishlist Tab -->
+        <!-- Saved Items Tab -->
         <div id="dash-panel-wishlist" class="dashboard-panel">
           <div class="dash-table-header" style="margin-bottom: 20px;">
-            <h3>Your Curated Silhouette Wishlist</h3>
-            <p style="color: var(--text-secondary); font-size: 13px;">Saved garments ready to add directly into your shopping bag</p>
+            <h3>Your Saved Garments</h3>
+            <p style="color: var(--text-secondary); font-size: 13px;">Saved pieces ready to add directly into your shopping bag</p>
           </div>
           <div class="wishlist-grid" id="client-wishlist-grid">
             <!-- Populated dynamically -->
@@ -625,7 +614,7 @@
 
         <aside class="admin-sidebar">
           <div class="admin-brand-header">
-            <img src="assets/images/logo.jpg" alt="Logo" class="admin-brand-logo">
+            <img src="assets/images_opt/logo.jpg" alt="Logo" class="admin-brand-logo">
             <div class="admin-brand-meta">
               <span class="admin-brand-title">GINGERTRENDZ</span>
               <span class="admin-brand-tag">ADMIN CONSOLE</span>
@@ -990,7 +979,7 @@
   <footer>
     <div class="container footer-inner">
       <div class="footer-brand">
-        <img src="assets/images/logo.jpg" alt="Logo" class="footer-logo-img">
+        <img src="assets/images_opt/logo.jpg" alt="Logo" class="footer-logo-img" loading="lazy" decoding="async">
         <p class="footer-description">
           An independent design house crafting high-fashion essentials. Engineered from heavyweight textiles, designed
           in Lagos, shipped globally.
@@ -1483,16 +1472,6 @@
         </div>
       </div>
     </div>
-  </div>
-
-  <div class="mobile-bottom-nav">
-    <a href="#shop" class="mobile-nav-link active" data-view="storefront-view">
-      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-        <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
-        <polyline points="9 22 9 12 15 12 15 22"></polyline>
-      </svg>
-      <span>Shop</span>
-    </a>
   </div>
 
   <div class="payment-confirmation-overlay" id="payment-confirmation-modal">

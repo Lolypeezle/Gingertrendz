@@ -11,10 +11,10 @@ const GT_DEFAULT_PRODUCTS = [
     category: "Hoodies",
     price: 48000,
     description: "Engineered from 520GSM combed organic loopback French terry. Cut in an oversized, relaxed drop-shoulder silhouette with double-layered hood and tonal embroidered brand signature.",
-    image: "assets/images/product_hoodie_1793575280654.jpg",
+    image: "assets/images_opt/product_hoodie_1793575280654.jpg",
     gallery: [
-      "assets/images/product_hoodie_1793575280654.jpg",
-      "assets/images/hero_banner_1793575264897.jpg"
+      "assets/images_opt/product_hoodie_1793575280654.jpg",
+      "assets/images_opt/hero_banner_1793575264897.jpg"
     ],
     video: null,
     color: "#D4772C",
@@ -59,10 +59,10 @@ const GT_DEFAULT_PRODUCTS = [
     category: "Outerwear",
     price: 75000,
     description: "Double-breasted trench crafted from heavyweight Italian wool-blend gabardine in rich terracotta rust. Features a structured storm flap, horn buckles, and deep side welt pockets.",
-    image: "assets/images/product_jacket_1793575295368.jpg",
+    image: "assets/images_opt/product_jacket_1793575295368.jpg",
     gallery: [
-      "assets/images/product_jacket_1793575295368.jpg",
-      "assets/images/product_knit_1793575650504.jpg"
+      "assets/images_opt/product_jacket_1793575295368.jpg",
+      "assets/images_opt/product_knit_1793575650504.jpg"
     ],
     video: null,
     color: "#943D1A",
@@ -101,10 +101,10 @@ const GT_DEFAULT_PRODUCTS = [
     category: "Outerwear",
     price: 68000,
     description: "Water-repellent ripstop shell stuffed with sustainably sourced 700-fill down alternative. Features a high insulated funnel neck, storm cuffs, and matte gunmetal zipper hardware.",
-    image: "assets/images/product_puffer_1793575627533.jpg",
+    image: "assets/images_opt/product_puffer_1793575627533.jpg",
     gallery: [
-      "assets/images/product_puffer_1793575627533.jpg",
-      "assets/images/product_jacket_1793575295368.jpg"
+      "assets/images_opt/product_puffer_1793575627533.jpg",
+      "assets/images_opt/product_jacket_1793575295368.jpg"
     ],
     video: null,
     color: "#B85523",
@@ -143,10 +143,10 @@ const GT_DEFAULT_PRODUCTS = [
     category: "Hoodies",
     price: 42000,
     description: "Chunky fisherman knit spun from 100% Australian merino wool blend. Features dropped shoulders, thick ribbed collar, and raw-textured sleeve hems for an effortless architectural drape.",
-    image: "assets/images/product_knit_1793575650504.jpg",
+    image: "assets/images_opt/product_knit_1793575650504.jpg",
     gallery: [
-      "assets/images/product_knit_1793575650504.jpg",
-      "assets/images/hero_banner_1793575264897.jpg"
+      "assets/images_opt/product_knit_1793575650504.jpg",
+      "assets/images_opt/hero_banner_1793575264897.jpg"
     ],
     video: null,
     color: "#C45B25",
@@ -185,10 +185,10 @@ const GT_DEFAULT_PRODUCTS = [
     category: "Pants",
     price: 38000,
     description: "Tailored double-pleated relaxed trousers in deep volcanic charcoal with amber stitching accents. High-waisted drape with discreet elastic back waistband and tailored cuff break.",
-    image: "assets/images/hero_banner_1793575264897.jpg",
+    image: "assets/images_opt/hero_banner_1793575264897.jpg",
     gallery: [
-      "assets/images/hero_banner_1793575264897.jpg",
-      "assets/images/product_hoodie_1793575280654.jpg"
+      "assets/images_opt/hero_banner_1793575264897.jpg",
+      "assets/images_opt/product_hoodie_1793575280654.jpg"
     ],
     video: null,
     color: "#2D2622",
@@ -227,10 +227,10 @@ const GT_DEFAULT_PRODUCTS = [
     category: "Tees",
     price: 24000,
     description: "Heavy 280GSM ring-spun cotton tee with custom mineral wash. Finished with subtle distressed collar edge, wide boxy sleeves, and blind-stitched hem.",
-    image: "assets/images/product_hoodie_1793575280654.jpg",
+    image: "assets/images_opt/product_hoodie_1793575280654.jpg",
     gallery: [
-      "assets/images/product_hoodie_1793575280654.jpg",
-      "assets/images/product_knit_1793575650504.jpg"
+      "assets/images_opt/product_hoodie_1793575280654.jpg",
+      "assets/images_opt/product_knit_1793575650504.jpg"
     ],
     video: null,
     color: "#1C1714",
@@ -329,7 +329,7 @@ window.GT_PRODUCTS_STORE = {
       ];
     }
     if (!p.gallery || !p.gallery.length) {
-      p.gallery = [p.image || 'assets/images/product_hoodie_1793575280654.jpg'];
+      p.gallery = [p.image || 'assets/images_opt/product_hoodie_1793575280654.jpg'];
     }
     if (!p.reviews || !p.reviews.length) {
       p.reviews = [
