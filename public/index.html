@@ -10,7 +10,7 @@
 
   <link rel="icon" type="image/jpeg" href="assets/images_opt/logo.jpg">
   <link rel="preload" as="image" href="assets/images_opt/hero_banner.jpg?v=trendhigh9.5" fetchpriority="high">
-  <link rel="stylesheet" href="styles.css?v=trendhigh9.5">
+  <link rel="stylesheet" href="styles.css?v=trendhigh9.6">
   <script src="https://checkout.flutterwave.com/v3.js" defer></script>
 </head>
 
@@ -699,7 +699,7 @@
               <span class="admin-crumb-active" id="admin-active-title">Overview</span>
             </div>
             <div class="admin-topbar-actions">
-              <button class="btn btn-sm btn-quick-add" id="admin-topbar-add-btn">
+              <button type="button" class="btn btn-sm btn-quick-add" id="admin-topbar-add-btn" onclick="if(window.AdminApp) AdminApp.openProductModal()">
                 <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none"
                   stroke="currentColor" stroke-width="2.5" style="margin-right: 5px;">
                   <line x1="12" y1="5" x2="12" y2="19"></line>
@@ -787,7 +787,7 @@
                 <p style="color: var(--text-secondary); font-size: 13px;">Manage sizes, quantities, pricing and drop
                   photography with instant storefront syncing</p>
               </div>
-              <button class="btn" id="admin-add-product-btn">
+              <button type="button" class="btn" id="admin-add-product-btn" onclick="if(window.AdminApp) AdminApp.openProductModal()">
                 <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none"
                   stroke="currentColor" stroke-width="2" style="margin-right: 6px;">
                   <line x1="12" y1="5" x2="12" y2="19"></line>
@@ -1507,9 +1507,9 @@
     </div>
   </button>
 
-  <script src="js/products-data.js"></script>
-  <script src="js/admin.js"></script>
-  <script src="js/app.js"></script>
+  <script src="js/products-data.js?v=trendhigh9.6"></script>
+  <script src="js/admin.js?v=trendhigh9.6"></script>
+  <script src="js/app.js?v=trendhigh9.6"></script>
 
 </body>
 

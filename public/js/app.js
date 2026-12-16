@@ -15,15 +15,14 @@ const StoreApp = {
   async init() {
     this.cacheElements();
     this.loadCartFromStorage();
-    this.bindEvents();
     this.checkAdminSession();
-    await this.loadProducts();
-    this.updateCartUI();
-    this.updateWishlistUI();
-
     if (window.AdminApp) {
       window.AdminApp.init();
     }
+    this.bindEvents();
+    this.updateCartUI();
+    this.updateWishlistUI();
+    await this.loadProducts();
   },
 
   cacheElements() {

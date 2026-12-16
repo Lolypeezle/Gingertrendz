@@ -8,7 +8,11 @@ const AdminApp = {
   searchQuery: '',
   categoryFilter: 'all',
 
+  _initialized: false,
+
   init() {
+    if (this._initialized) return;
+    this._initialized = true;
     this.bindEvents();
     this.setupImagePreview();
   },
@@ -33,7 +37,7 @@ const AdminApp = {
 
     // Quick Add Product Button in Topbar
     const topbarAddBtn = document.getElementById('admin-topbar-add-btn');
-    if (topbarAddBtn) {
+    if (topbarAddBtn && !topbarAddBtn.getAttribute('onclick')) {
       topbarAddBtn.addEventListener('click', () => {
         this.openProductModal();
       });
@@ -85,7 +89,7 @@ const AdminApp = {
     }
 
     const addProductBtn = document.getElementById('admin-add-product-btn');
-    if (addProductBtn) {
+    if (addProductBtn && !addProductBtn.getAttribute('onclick')) {
       addProductBtn.addEventListener('click', () => {
         this.openProductModal();
       });
@@ -719,13 +723,14 @@ const AdminApp = {
     const previewImg = document.getElementById('product-image-preview');
     const submitBtn = document.getElementById('admin-modal-submit');
 
-    form.reset();
-    previewContainer.style.display = 'none';
+    if (!modalOverlay) return;
+    if (form) form.reset();
+    if (previewContainer) previewContainer.style.display = 'none';
 
     if (product) {
-      modalTitle.textContent = 'Edit Product';
+      if (modalTitle) modalTitle.textContent = 'Edit Product';
       if (submitBtn) submitBtn.textContent = 'Save Changes';
-      idInput.value = product.id;
+      if (idInput) idInput.value = product.id;
       document.getElementById('product-title').value = product.title || '';
       document.getElementById('product-category').value = product.category || 'Hoodies';
       document.getElementById('product-price').value = product.price || 48000;
@@ -735,34 +740,41 @@ const AdminApp = {
       document.getElementById('product-badge').value = product.badge || 'New Drop';
       document.getElementById('product-image-url').value = product.image || '';
 
-      if (product.image) {
+      if (product.image && previewImg && previewContainer) {
         previewImg.src = product.image;
         previewContainer.style.display = 'flex';
       }
     } else {
-      modalTitle.textContent = 'Add New Product';
+      if (modalTitle) modalTitle.textContent = 'Add New Product';
       if (submitBtn) submitBtn.textContent = 'Add';
-      idInput.value = '';
-      document.getElementById('product-category').value = 'Hoodies';
-      document.getElementById('product-stock').value = 24;
-      document.getElementById('product-sizes').value = 'XS, S, M, L, XL, XXL';
-      document.getElementById('product-badge').value = 'New Drop';
-      document.getElementById('product-notify-subscribers').checked = true;
+      if (idInput) idInput.value = '';
+      const catEl = document.getElementById('product-category');
+      const stockEl = document.getElementById('product-stock');
+      const sizesEl = document.getElementById('product-sizes');
+      const badgeEl = document.getElementById('product-badge');
+      const notifyEl = document.getElementById('product-notify-subscribers');
+      if (catEl) catEl.value = 'Hoodies';
+      if (stockEl) stockEl.value = 24;
+      if (sizesEl) sizesEl.value = 'XS, S, M, L, XL, XXL';
+      if (badgeEl) badgeEl.value = 'New Drop';
+      if (notifyEl) notifyEl.checked = true;
     }
 
     // Reset scroll to top on mobile and desktop
-    if (modalOverlay) {
-      modalOverlay.scrollTop = 0;
-      const modalBody = modalOverlay.querySelector('.admin-modal-body');
-      if (modalBody) modalBody.scrollTop = 0;
-    }
+    modalOverlay.scrollTop = 0;
+    const modalBody = modalOverlay.querySelector('.admin-modal-body');
+    if (modalBody) modalBody.scrollTop = 0;
 
     modalOverlay.classList.add('active');
+    modalOverlay.style.display = 'flex';
   },
 
   closeProductModal() {
     const modalOverlay = document.getElementById('admin-product-modal-overlay');
-    if (modalOverlay) modalOverlay.classList.remove('active');
+    if (modalOverlay) {
+      modalOverlay.classList.remove('active');
+      modalOverlay.style.display = '';
+    }
   },
 
   async handleProductFormSubmit() {
@@ -1176,3 +1188,6 @@ const AdminApp = {
 };
 
 window.AdminApp = AdminApp;
+document.addEventListener('DOMContentLoaded', () => {
+  AdminApp.init();
+});

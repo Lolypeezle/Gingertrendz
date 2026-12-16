@@ -53,7 +53,9 @@
    STRICT ANIMATION RESTRICTION (MANDATORY REQUIREMENT)
    Zero animations, zero transitions, zero movement, clean static UI
    ============================================================ */
-*, *::before, *::after {
+*,
+*::before,
+*::after {
   box-sizing: border-box;
   margin: 0;
   padding: 0;
@@ -2216,7 +2218,7 @@ header {
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
   z-index: 9999;
-  display: flex;
+  display: none;
   align-items: flex-start;
   justify-content: center;
   padding: 20px 14px 80px;
@@ -2225,12 +2227,19 @@ header {
   overscroll-behavior: contain;
   opacity: 0;
   visibility: hidden;
-  transition: opacity 0.25s ease, visibility 0.25s ease;
+  pointer-events: none;
 }
 
 .admin-modal-overlay.active {
-  opacity: 1;
-  visibility: visible;
+  display: flex !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+  pointer-events: auto !important;
+}
+
+#admin-topbar-add-btn svg,
+#admin-add-product-btn svg {
+  pointer-events: none;
 }
 
 .admin-modal {
@@ -3521,6 +3530,7 @@ textarea,
 }
 
 @media (max-width: 768px) {
+
   .glass-header .header-nav,
   .glass-header .header-search-capsule {
     display: none;
@@ -4428,4 +4438,3 @@ textarea {
     grid-template-columns: 1fr;
   }
 }
-
