@@ -169,6 +169,45 @@ const AdminApp = {
     }
   },
 
+  compressImageFile(file) {
+    return new Promise((resolve) => {
+      const reader = new FileReader();
+      reader.onerror = () => resolve('');
+      reader.onload = (e) => {
+        const rawDataUrl = e.target.result;
+        const img = new Image();
+        img.onerror = () => resolve(rawDataUrl);
+        img.onload = () => {
+          try {
+            const maxDim = 800;
+            let width = img.width;
+            let height = img.height;
+            if (width > maxDim || height > maxDim) {
+              if (width > height) {
+                height = Math.round((height * maxDim) / width);
+                width = maxDim;
+              } else {
+                width = Math.round((width * maxDim) / height);
+                height = maxDim;
+              }
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = width;
+            canvas.height = height;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, width, height);
+            const compressed = canvas.toDataURL('image/jpeg', 0.78);
+            resolve(compressed);
+          } catch (err) {
+            resolve(rawDataUrl);
+          }
+        };
+        img.src = rawDataUrl;
+      };
+      reader.readAsDataURL(file);
+    });
+  },
+
   setupImagePreview() {
     const fileInput = document.getElementById('product-image-file');
     const urlInput = document.getElementById('product-image-url');
@@ -176,14 +215,14 @@ const AdminApp = {
     const previewImg = document.getElementById('product-image-preview');
 
     if (fileInput) {
-      fileInput.addEventListener('change', () => {
+      fileInput.addEventListener('change', async () => {
         if (fileInput.files && fileInput.files[0]) {
-          const reader = new FileReader();
-          reader.onload = (e) => {
-            previewImg.src = e.target.result;
+          const compressedUrl = await this.compressImageFile(fileInput.files[0]);
+          if (compressedUrl && previewImg && previewContainer) {
+            previewImg.src = compressedUrl;
+            previewImg.dataset.compressedUrl = compressedUrl;
             previewContainer.style.display = 'flex';
-          };
-          reader.readAsDataURL(fileInput.files[0]);
+          }
         }
       });
     }
@@ -191,8 +230,9 @@ const AdminApp = {
     if (urlInput) {
       urlInput.addEventListener('input', () => {
         const url = urlInput.value.trim();
-        if (url) {
+        if (url && previewImg && previewContainer) {
           previewImg.src = url;
+          previewImg.dataset.compressedUrl = '';
           previewContainer.style.display = 'flex';
         }
       });
@@ -200,6 +240,21 @@ const AdminApp = {
   },
 
   async loadDashboard() {
+    // Immediate zero-latency local render first
+    if (window.GT_PRODUCTS_STORE) {
+      this.products = window.GT_PRODUCTS_STORE.getAllProducts();
+      const localOrders = window.GT_PRODUCTS_STORE.getCustomerOrders();
+      if (!this.orders.length && localOrders.length) {
+        this.orders = localOrders;
+      }
+    }
+    this.renderOverview();
+    this.renderInventoryTable();
+    this.renderOrdersTable();
+    this.renderSubscribersTable();
+    this.renderEmailLogsTable();
+    this.renderDatabasePanel();
+
     await Promise.all([
       this.fetchStats(),
       this.fetchProducts(),
@@ -261,9 +316,12 @@ const AdminApp = {
   async fetchStats() {
     try {
       const res = await fetch('/api/stats');
-      const data = await res.json();
-      if (data.success) {
-        this.stats = data.stats;
+      const ct = res.headers.get('content-type') || '';
+      if (ct.includes('application/json')) {
+        const data = await res.json();
+        if (data.success) {
+          this.stats = data.stats;
+        }
       }
     } catch (err) {
       console.warn('API Stats fetch note, using local fallback:', err);
@@ -301,36 +359,49 @@ const AdminApp = {
   async fetchOrders() {
     try {
       const res = await fetch('/api/orders');
-      const data = await res.json();
-      if (data.success) {
-        this.orders = data.orders;
+      const ct = res.headers.get('content-type') || '';
+      if (ct.includes('application/json')) {
+        const data = await res.json();
+        if (data.success) {
+          this.orders = data.orders;
+          return;
+        }
       }
     } catch (err) {
-      console.error('Fetch orders error:', err);
+      console.warn('Backend orders endpoint unavailable, using local order store');
+    }
+    if (!this.orders.length && window.GT_PRODUCTS_STORE) {
+      this.orders = window.GT_PRODUCTS_STORE.getCustomerOrders();
     }
   },
 
   async fetchSubscribers() {
     try {
       const res = await fetch('/api/subscribers');
-      const data = await res.json();
-      if (data.success) {
-        this.subscribers = data.subscribers;
+      const ct = res.headers.get('content-type') || '';
+      if (ct.includes('application/json')) {
+        const data = await res.json();
+        if (data.success) {
+          this.subscribers = data.subscribers;
+        }
       }
     } catch (err) {
-      console.error('Fetch subscribers error:', err);
+      console.warn('Backend subscribers endpoint unavailable');
     }
   },
 
   async fetchEmailLogs() {
     try {
       const res = await fetch('/api/email-logs');
-      const data = await res.json();
-      if (data.success) {
-        this.emailLogs = data.logs;
+      const ct = res.headers.get('content-type') || '';
+      if (ct.includes('application/json')) {
+        const data = await res.json();
+        if (data.success) {
+          this.emailLogs = data.logs;
+        }
       }
     } catch (err) {
-      console.error('Fetch email logs error:', err);
+      console.warn('Backend email logs endpoint unavailable');
     }
   },
 
@@ -388,10 +459,7 @@ const AdminApp = {
 
       barsSvg += `
         <g class="chart-col">
-          <rect x="${x}" y="${y}" width="${barWidth}" height="${h}" rx="4" fill="rgba(192, 133, 82, 0.45)" stroke="#C08552" stroke-width="1.5">
-            <animate attributeName="height" from="0" to="${h}" dur="0.8s" fill="freeze" />
-            <animate attributeName="y" from="${chartHeight - 30}" to="${y}" dur="0.8s" fill="freeze" />
-          </rect>
+          <rect x="${x}" y="${y}" width="${barWidth}" height="${h}" rx="4" fill="rgba(192, 133, 82, 0.45)" stroke="#C08552" stroke-width="1.5" />
           <text x="${x + barWidth / 2}" y="${y - 8}" fill="#F3E9DC" font-size="10" font-family="DM Sans" text-anchor="middle">₦${Math.round(val / 1000)}k</text>
           <text x="${x + barWidth / 2}" y="${chartHeight - 10}" fill="#C08552" font-size="11" font-family="DM Sans" text-anchor="middle">${months[idx]}</text>
         </g>
@@ -725,6 +793,10 @@ const AdminApp = {
 
     if (!modalOverlay) return;
     if (form) form.reset();
+    if (previewImg) {
+      previewImg.src = '';
+      previewImg.dataset.compressedUrl = '';
+    }
     if (previewContainer) previewContainer.style.display = 'none';
 
     if (product) {
@@ -791,107 +863,122 @@ const AdminApp = {
     const notifySubscribers = document.getElementById('product-notify-subscribers') ? document.getElementById('product-notify-subscribers').checked : true;
     const fileInput = document.getElementById('product-image-file');
     const previewImg = document.getElementById('product-image-preview');
+    const submitBtn = document.getElementById('admin-modal-submit');
     let imageUrl = document.getElementById('product-image-url').value.trim();
 
-    // Check if an image was uploaded via file
-    if (fileInput.files && fileInput.files[0]) {
-      if (previewImg && previewImg.src && previewImg.src.startsWith('data:')) {
-        imageUrl = previewImg.src;
-      }
-      try {
-        const formData = new FormData();
-        formData.append('image', fileInput.files[0]);
-        const uploadRes = await fetch('/api/upload', {
-          method: 'POST',
-          body: formData
-        });
-        const contentType = uploadRes.headers.get('content-type') || '';
-        if (contentType.includes('application/json')) {
-          const uploadData = await uploadRes.json();
-          if (uploadData.success && uploadData.url) {
-            imageUrl = uploadData.url;
-          }
-        }
-      } catch (err) {
-        // Fallback to data URL already captured
-      }
+    if (submitBtn) {
+      submitBtn.disabled = true;
+      submitBtn.textContent = id ? 'Saving...' : 'Adding...';
     }
 
-    if (!imageUrl) {
-      if (previewImg && previewImg.src && !previewImg.src.endsWith('/')) {
-        imageUrl = previewImg.src;
-      } else {
-        imageUrl = 'assets/images_opt/product_hoodie_1793575280654.jpg';
-      }
-    }
-
-    const sizes = sizesStr ? sizesStr.split(',').map(s => s.trim().toUpperCase()).filter(Boolean) : ['XS', 'S', 'M', 'L', 'XL', 'XXL'];
-    const sizeStock = {};
-    sizes.forEach(s => {
-      sizeStock[s] = Math.max(1, Math.floor(stock / sizes.length));
-    });
-
-    const payload = {
-      title,
-      category,
-      price,
-      description,
-      stock,
-      color,
-      sizes,
-      sizeStock,
-      badge,
-      image: imageUrl,
-      notifySubscribers
-    };
-
-    // 1. Immediately save to client-side store for zero-latency response & offline resilience
-    if (window.GT_PRODUCTS_STORE) {
-      window.GT_PRODUCTS_STORE.saveProduct(payload, id);
-    }
-
-    // 2. Dispatch to backend in background if available
     try {
-      if (id) {
-        fetch(`/api/products/${id}`, {
-          method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload)
-        }).catch(() => { });
-      } else {
-        fetch('/api/products', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload)
-        }).catch(() => { });
+      // Check if an image was uploaded via file (compress reliably for fast loading & localStorage safety)
+      if (fileInput && fileInput.files && fileInput.files[0]) {
+        const compressed = (previewImg && previewImg.dataset && previewImg.dataset.compressedUrl)
+          ? previewImg.dataset.compressedUrl
+          : await this.compressImageFile(fileInput.files[0]);
+
+        if (compressed) {
+          imageUrl = compressed;
+        }
+
+        try {
+          const formData = new FormData();
+          formData.append('image', fileInput.files[0]);
+          const uploadRes = await fetch('/api/upload', {
+            method: 'POST',
+            body: formData
+          });
+          const contentType = uploadRes.headers.get('content-type') || '';
+          if (contentType.includes('application/json')) {
+            const uploadData = await uploadRes.json();
+            if (uploadData.success && uploadData.url) {
+              imageUrl = uploadData.url;
+            }
+          }
+        } catch (err) {
+          // Fallback to compressed data URL already captured
+        }
       }
-    } catch (_) { }
 
-    // 3. Instant UI feedback
-    const msg = id ? '✓ Product updated successfully' : '✓ Product confirmed! Displaying live on the storefront...';
-    if (window.StoreApp) window.StoreApp.showToast(msg);
-    this.closeProductModal();
+      if (!imageUrl) {
+        if (previewImg && previewImg.src && previewImg.src.startsWith('data:')) {
+          imageUrl = previewImg.src;
+        } else {
+          imageUrl = 'assets/images_opt/product_hoodie_1793575280654.jpg';
+        }
+      }
 
-    // 4. Update admin tables, stats, and storefront immediately
-    await this.fetchProducts();
-    this.renderInventoryTable();
-    this.renderOverview();
-    if (window.StoreApp) {
-      await window.StoreApp.loadProducts();
+      const sizes = sizesStr ? sizesStr.split(',').map(s => s.trim().toUpperCase()).filter(Boolean) : ['XS', 'S', 'M', 'L', 'XL', 'XXL'];
+      const sizeStock = {};
+      sizes.forEach(s => {
+        sizeStock[s] = Math.max(1, Math.floor(stock / sizes.length));
+      });
 
-      // Automatically transition to the customer storefront interface and reveal the new product
-      window.StoreApp.showView('storefront');
-      setTimeout(() => {
+      const payload = {
+        title,
+        category,
+        price,
+        description,
+        stock,
+        color,
+        sizes,
+        sizeStock,
+        badge,
+        image: imageUrl,
+        notifySubscribers
+      };
+
+      // 1. Immediately save to client-side store for zero-latency response & offline resilience
+      if (window.GT_PRODUCTS_STORE) {
+        window.GT_PRODUCTS_STORE.saveProduct(payload, id);
+      }
+
+      // 2. Dispatch to backend if available (awaited briefly so reload/sync stays consistent)
+      try {
+        const endpoint = id ? `/api/products/${id}` : '/api/products';
+        const method = id ? 'PUT' : 'POST';
+        await fetch(endpoint, {
+          method,
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+      } catch (_) { }
+
+      // 3. Instant UI feedback
+      const msg = id ? '✓ Product updated successfully' : '✓ Product added! Displaying live on the storefront...';
+      if (window.StoreApp) window.StoreApp.showToast(msg);
+      this.closeProductModal();
+
+      // 4. Update admin tables, stats, and storefront immediately
+      await this.fetchProducts();
+      this.renderInventoryTable();
+      this.renderOverview();
+      if (window.StoreApp) {
+        // Ensure storefront filter shows all items so the newly uploaded product is immediately visible
+        window.StoreApp.currentCategory = 'all';
+        if (window.StoreApp.elements.searchInput) window.StoreApp.elements.searchInput.value = '';
+        if (window.StoreApp.elements.navSearchInput) window.StoreApp.elements.navSearchInput.value = '';
+        if (window.StoreApp.elements.categoryChips) {
+          window.StoreApp.elements.categoryChips.forEach(c => {
+            c.classList.toggle('active', c.getAttribute('data-category') === 'all');
+          });
+        }
+
+        await window.StoreApp.loadProducts();
+
+        // Automatically transition to the customer storefront interface and reveal the new product
+        window.StoreApp.showView('storefront');
         const grid = document.getElementById('products-grid');
         if (grid) {
           grid.scrollIntoView({ behavior: 'auto', block: 'start' });
-          const firstCard = grid.querySelector('.product-card');
-          if (firstCard) {
-            firstCard.classList.add('product-card-newly-added');
-            setTimeout(() => firstCard.classList.remove('product-card-newly-added'), 5000);
-          }
         }
-      }, 150);
+      }
+    } finally {
+      if (submitBtn) {
+        submitBtn.disabled = false;
+        submitBtn.textContent = id ? 'Save Changes' : 'Add';
+      }
     }
   },
 
@@ -963,10 +1050,13 @@ const AdminApp = {
   async fetchDatabaseStatus() {
     try {
       const res = await fetch('/api/database/status');
-      const data = await res.json();
-      if (data.success) {
-        this.dbStatus = data;
-        this.renderDatabasePanel();
+      const ct = res.headers.get('content-type') || '';
+      if (ct.includes('application/json')) {
+        const data = await res.json();
+        if (data.success) {
+          this.dbStatus = data;
+          this.renderDatabasePanel();
+        }
       }
     } catch (err) {
       console.warn('Database status fetch notice:', err.message);
@@ -1145,11 +1235,14 @@ const AdminApp = {
 
     try {
       const res = await fetch('/api/database/schema');
-      const data = await res.json();
-      if (data.success) {
-        previewEl.textContent = data.schema;
-        previewEl.setAttribute('data-loaded', 'true');
-        this.rawSchemaSql = data.schema;
+      const ct = res.headers.get('content-type') || '';
+      if (ct.includes('application/json')) {
+        const data = await res.json();
+        if (data.success) {
+          previewEl.textContent = data.schema;
+          previewEl.setAttribute('data-loaded', 'true');
+          this.rawSchemaSql = data.schema;
+        }
       }
     } catch (err) {
       console.warn('Could not fetch schema SQL:', err.message);

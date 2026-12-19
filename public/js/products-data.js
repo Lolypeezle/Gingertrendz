@@ -270,15 +270,22 @@ window.GT_PRODUCTS_STORE = {
   STORAGE_KEY_DELETED: 'gt_deleted_product_ids_v2',
   STORAGE_KEY_WISHLIST: 'gt_wishlist_v2',
   STORAGE_KEY_CUSTOMER_ORDERS: 'gt_customer_orders_v2',
+  _memoryCustomProducts: null,
 
   getCustomProducts() {
     try {
       const data = localStorage.getItem(this.STORAGE_KEY_CUSTOM);
-      return data ? JSON.parse(data) : [];
+      if (data) {
+        const parsed = JSON.parse(data);
+        if (Array.isArray(parsed)) {
+          this._memoryCustomProducts = parsed;
+          return parsed;
+        }
+      }
     } catch (e) {
       console.warn('Storage read error:', e);
-      return [];
     }
+    return Array.isArray(this._memoryCustomProducts) ? this._memoryCustomProducts : [];
   },
 
   getDeletedIds() {
@@ -369,7 +376,7 @@ window.GT_PRODUCTS_STORE = {
         deleted.splice(delIdx, 1);
         try {
           localStorage.setItem(this.STORAGE_KEY_DELETED, JSON.stringify(deleted));
-        } catch (e) {}
+        } catch (e) { }
       }
     } else {
       const newId = 'gt-prod-' + Date.now();
@@ -382,10 +389,23 @@ window.GT_PRODUCTS_STORE = {
       custom.unshift(productObj);
     }
 
+    this._memoryCustomProducts = custom;
     try {
       localStorage.setItem(this.STORAGE_KEY_CUSTOM, JSON.stringify(custom));
     } catch (e) {
-      console.warn('LocalStorage save error (quota exceeded):', e);
+      console.warn('LocalStorage quota notice, stripping heavy legacy image data:', e);
+      try {
+        const compacted = custom.map((item, idx) => {
+          if (idx > 0 && item.image && item.image.length > 200000) {
+            return { ...item, image: 'assets/images_opt/product_hoodie_1793575280654.jpg', gallery: [] };
+          }
+          return item;
+        });
+        this._memoryCustomProducts = compacted;
+        localStorage.setItem(this.STORAGE_KEY_CUSTOM, JSON.stringify(compacted));
+      } catch (innerErr) {
+        console.warn('LocalStorage still full, keeping product active in session memory:', innerErr);
+      }
     }
 
     return productObj;
@@ -394,16 +414,17 @@ window.GT_PRODUCTS_STORE = {
   deleteProduct(id) {
     let custom = this.getCustomProducts();
     custom = custom.filter(p => p.id !== id);
+    this._memoryCustomProducts = custom;
     try {
       localStorage.setItem(this.STORAGE_KEY_CUSTOM, JSON.stringify(custom));
-    } catch (e) {}
+    } catch (e) { }
 
     const deleted = this.getDeletedIds();
     if (!deleted.includes(id)) {
       deleted.push(id);
       try {
         localStorage.setItem(this.STORAGE_KEY_DELETED, JSON.stringify(deleted));
-      } catch (e) {}
+      } catch (e) { }
     }
     return true;
   },
@@ -436,7 +457,7 @@ window.GT_PRODUCTS_STORE = {
     }
     try {
       localStorage.setItem(this.STORAGE_KEY_WISHLIST, JSON.stringify(list));
-    } catch (e) {}
+    } catch (e) { }
     return { added, count: list.length };
   },
 
@@ -455,14 +476,14 @@ window.GT_PRODUCTS_STORE = {
     orders.unshift(order);
     try {
       localStorage.setItem(this.STORAGE_KEY_CUSTOMER_ORDERS, JSON.stringify(orders));
-    } catch (e) {}
+    } catch (e) { }
   },
 
   resetCatalog() {
     try {
       localStorage.removeItem(this.STORAGE_KEY_CUSTOM);
       localStorage.removeItem(this.STORAGE_KEY_DELETED);
-    } catch (e) {}
+    } catch (e) { }
     return GT_DEFAULT_PRODUCTS;
   }
 };

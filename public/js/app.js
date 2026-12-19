@@ -496,6 +496,7 @@ const StoreApp = {
     if (this.elements.navShop) this.elements.navShop.classList.toggle('active', viewKey === 'storefront');
     if (this.elements.navOrders) this.elements.navOrders.classList.toggle('active', viewKey === 'customerDashboard');
     if (this.elements.navAdmin) this.elements.navAdmin.classList.toggle('active', viewKey === 'adminDashboard' || viewKey === 'adminLogin');
+    document.body.classList.toggle('admin-mode', viewKey === 'adminDashboard' || viewKey === 'adminLogin');
   },
 
   toggleCartDrawer(open) {
@@ -557,7 +558,21 @@ const StoreApp = {
               merged.push(p);
             }
           });
-          this.products = merged;
+          let filtered = merged;
+          if (category && category !== 'all') {
+            filtered = filtered.filter(p => p.category && p.category.toLowerCase() === category.toLowerCase());
+          }
+          if (search) {
+            filtered = filtered.filter(p =>
+              (p.title && p.title.toLowerCase().includes(search)) ||
+              (p.description && p.description.toLowerCase().includes(search))
+            );
+          }
+          if (sort === 'price-asc') filtered.sort((a, b) => Number(a.price) - Number(b.price));
+          else if (sort === 'price-desc') filtered.sort((a, b) => Number(b.price) - Number(a.price));
+          else if (sort === 'name') filtered.sort((a, b) => (a.title || '').localeCompare(b.title || ''));
+
+          this.products = filtered;
           this.renderProductsGrid();
         }
       }
