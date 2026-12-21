@@ -628,7 +628,7 @@ const StoreApp = {
             ${colorDotsHtml}
             <div class="product-bottom-row">
               <span class="product-price">₦${Number(p.price).toLocaleString()}</span>
-              <button class="card-quick-add-btn" onclick="event.stopPropagation(); StoreApp.quickAddToCart('${p.id}')">Quick Add</button>
+              <button class="card-quick-add-btn" onclick="event.stopPropagation(); StoreApp.quickAddToCart('${p.id}')">Add</button>
             </div>
           </div>
         </div>
