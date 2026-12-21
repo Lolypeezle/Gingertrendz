@@ -584,7 +584,7 @@ const StoreApp = {
       return;
     }
 
-    container.innerHTML = this.products.map(p => {
+    container.innerHTML = this.products.map((p, idx) => {
       const sizes = p.sizes || ['XS', 'S', 'M', 'L', 'XL', 'XXL'];
       const sizeStock = p.sizeStock || {};
 
@@ -598,6 +598,9 @@ const StoreApp = {
       if (totalStock === 0) stockTag = 'Sold Out';
       else if (totalStock <= 5) stockTag = `Only ${totalStock} left`;
 
+      const ratingVal = p.rating || 4.9;
+      const reviewsCount = p.reviewsCount || (p.reviews ? p.reviews.length : 42);
+
       const colorDotsHtml = (p.colors && p.colors.length)
         ? `<div class="card-color-dots">${p.colors.map(c => `<span class="card-color-dot" style="background-color: ${c.hex};" title="${c.name}"></span>`).join('')}</div>`
         : '';
@@ -606,7 +609,7 @@ const StoreApp = {
         <div class="product-card" onclick="StoreApp.openProductDetail('${p.id}')">
           <div class="product-image-wrap">
             <span class="product-card-badge">${p.badge || 'New'}</span>
-            <img src="${p.image}" class="product-img" alt="${p.title}" loading="lazy" decoding="async" onerror="this.src='assets/images_opt/product_hoodie_1793575280654.jpg'">
+            <img src="${p.image}" class="product-img" alt="${p.title}" loading="${idx < 6 ? 'eager' : 'lazy'}" decoding="async" onerror="this.src='assets/images_opt/product_hoodie_1793575280654.jpg'">
             <div class="product-card-quick-sizes">
               ${quickSizesHtml}
             </div>

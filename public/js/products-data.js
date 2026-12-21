@@ -269,15 +269,18 @@ window.GT_SUPABASE_CLIENT = {
   url: 'https://nlvtvewnnbzupnjmmmir.supabase.co',
   key: 'sb_publishable_8fAQLxwaGo4752NE018n0Q_6IBAuTmC',
 
-  async _fetchWithTimeout(resource, options = {}, timeoutMs = 4500) {
+  async _fetchWithTimeout(resource, options = {}, timeoutMs = 5000) {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), timeoutMs);
     try {
       const headers = {
         'apikey': this.key,
-        'Authorization': `Bearer ${this.key}`,
         ...(options.headers || {})
       };
+      // Only attach Bearer Authorization when key is a classic 3-part JWT (not sb_publishable_ keys)
+      if (this.key && this.key.split('.').length === 3) {
+        headers['Authorization'] = `Bearer ${this.key}`;
+      }
       return await fetch(resource, { ...options, headers, signal: controller.signal });
     } finally {
       clearTimeout(timer);
@@ -354,7 +357,15 @@ window.GT_PRODUCTS_STORE = {
     if (this._legacyChecked) return;
     this._legacyChecked = true;
     try {
-      const legacyKeys = ['gt_custom_products', 'gt_products', 'gt_products_v1', 'gingertrendz_products'];
+      const skipKeys = new Set([
+        this.STORAGE_KEY_CUSTOM,
+        this.STORAGE_KEY_CLOUD,
+        this.STORAGE_KEY_DELETED,
+        this.STORAGE_KEY_WISHLIST,
+        this.STORAGE_KEY_CUSTOMER_ORDERS,
+        'gt_cart',
+        'gt_admin_token'
+      ]);
       let current = [];
       try {
         const raw = localStorage.getItem(this.STORAGE_KEY_CUSTOM);
@@ -364,14 +375,23 @@ window.GT_PRODUCTS_STORE = {
       const existingIds = new Set(current.map(p => p.id));
       let changed = false;
 
-      legacyKeys.forEach(k => {
+      const candidateKeys = ['gt_custom_products', 'gt_products', 'gt_products_v1', 'gingertrendz_products'];
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (k && !skipKeys.has(k) && !candidateKeys.includes(k)) {
+          candidateKeys.push(k);
+        }
+      }
+
+      candidateKeys.forEach(k => {
+        if (skipKeys.has(k)) return;
         try {
           const val = localStorage.getItem(k);
-          if (!val) return;
+          if (!val || val[0] !== '[') return;
           const parsed = JSON.parse(val);
           if (Array.isArray(parsed)) {
             parsed.forEach(item => {
-              if (item && item.id && item.title && !existingIds.has(item.id)) {
+              if (item && item.id && item.title && item.price !== undefined && !existingIds.has(item.id)) {
                 current.unshift(item);
                 existingIds.add(item.id);
                 changed = true;
