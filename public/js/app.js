@@ -172,18 +172,23 @@ const StoreApp = {
 
     const handleHash = () => {
       const hash = (window.location.hash || '').toLowerCase();
-      if (hash === '#admin' || hash === '#portal' || hash === '#login') {
+      const path = (window.location.pathname || '').toLowerCase().replace(/\/+$/, '');
+      if (
+        hash === '#admin' || hash === '#portal' || hash === '#login' ||
+        path === '/admin' || path === '/portal' || path === '/login'
+      ) {
         if (this.adminLoggedIn) {
           this.showView('adminDashboard');
           if (window.AdminApp) window.AdminApp.loadDashboard();
         } else {
           this.showView('adminLogin');
         }
-      } else if (hash === '#shop' || hash === '#storefront') {
+      } else if (hash === '#shop' || hash === '#storefront' || path === '/shop') {
         this.showView('storefront');
       }
     };
     window.addEventListener('hashchange', handleHash);
+    window.addEventListener('popstate', handleHash);
     handleHash();
 
     window.addEventListener('keydown', (e) => {
