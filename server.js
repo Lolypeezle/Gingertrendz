@@ -96,7 +96,7 @@ const CURATOR_CREDENTIALS = {
     return ['thefashiondisciples@gmail.com', 'curator@gingertrendz.com', 'admin@gingertrendz.com', 'director@gingertrendz.com'];
   },
   get password() {
-    return process.env.ADMIN_PASSWORD || 'Jamal22#';
+    return process.env.ADMIN_PASSWORD || '';
   }
 };
 
