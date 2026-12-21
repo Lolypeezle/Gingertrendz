@@ -252,8 +252,7 @@ header {
 }
 
 .logo-centered:hover .site-logo {
-  transform: scale(1.06);
-  box-shadow: 0 4px 16px rgba(220, 38, 38, 0.35);
+  box-shadow: 0 4px 16px rgba(192, 133, 82, 0.35);
 }
 
 .footer-logo-img {
@@ -383,12 +382,6 @@ header {
   object-fit: cover;
   object-position: center 26%;
   filter: brightness(0.92) contrast(1.06) saturate(1.05);
-  transform: scale(1.01);
-  transition: transform 10s cubic-bezier(0.25, 0.8, 0.25, 1);
-}
-
-.hero:hover .hero-img {
-  transform: scale(1.04);
 }
 
 .hero-overlay {
@@ -490,7 +483,6 @@ header {
   background-color: #D49764;
   color: #150A07;
   border-color: #D49764;
-  transform: translateY(-2px);
   box-shadow: 0 10px 28px rgba(192, 133, 82, 0.55);
 }
 
@@ -518,7 +510,6 @@ header {
   background-color: #F3E9DC !important;
   color: #3B1C14 !important;
   border-color: #F3E9DC !important;
-  transform: translateY(-2px);
   box-shadow: 0 10px 28px rgba(243, 233, 220, 0.45);
 }
 
@@ -695,7 +686,6 @@ header {
 
 .product-card:hover {
   border-color: #C08552;
-  transform: translateY(-4px);
   box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
 }
 
@@ -711,11 +701,6 @@ header {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  transition: transform 0.6s cubic-bezier(0.25, 0.8, 0.25, 1);
-}
-
-.product-card:hover .product-img {
-  transform: scale(1.05);
 }
 
 .product-card-badge {
@@ -1739,7 +1724,6 @@ header {
 .admin-nav-item:hover {
   color: #FFFFFF;
   background-color: var(--bg-tertiary);
-  transform: translateX(2px);
 }
 
 .admin-nav-item.active {
@@ -1848,7 +1832,6 @@ header {
 }
 
 .stat-card-interactive:hover {
-  transform: translateY(-3px);
   border-color: #C08552;
   box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45);
 }
@@ -1863,11 +1846,9 @@ header {
 .stat-arrow {
   font-size: 14px;
   color: var(--text-secondary);
-  transition: transform 0.2s ease, color 0.2s ease;
 }
 
 .stat-card-interactive:hover .stat-arrow {
-  transform: translate(2px, -2px);
   color: #C08552;
 }
 
@@ -2319,7 +2300,6 @@ header {
 .btn-add-finish:hover {
   background-color: #D4772C !important;
   color: #FFFFFF !important;
-  transform: translateY(-2px);
   box-shadow: 0 8px 25px rgba(212, 119, 44, 0.6);
 }
 
@@ -2370,7 +2350,6 @@ header {
 .btn-confirm-publish:hover {
   background-color: #D4772C !important;
   color: #FFFFFF !important;
-  transform: translateY(-2px);
   box-shadow: 0 8px 25px rgba(212, 119, 44, 0.5);
 }
 
@@ -4498,7 +4477,7 @@ body.admin-mode .glass-floating-cart {
 
 /* Ensure icons & inner text never swallow click/tap events on Admin controls */
 .admin-nav-item *,
-.stat-card-interactive > *,
+.stat-card-interactive>*,
 .btn svg {
   pointer-events: none;
 }

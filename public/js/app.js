@@ -193,6 +193,15 @@ const StoreApp = {
       }
     });
 
+    // Auto-sync cross-device catalog when returning to tab
+    let lastFocusSync = 0;
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible' && Date.now() - lastFocusSync > 12000) {
+        lastFocusSync = Date.now();
+        this.loadProducts();
+      }
+    });
+
     if (this.elements.heroShopBtn) {
       this.elements.heroShopBtn.addEventListener('click', () => {
         const controls = document.getElementById('category-filter-container');
@@ -512,72 +521,47 @@ const StoreApp = {
     if (this.elements.drawerOverlay) this.elements.drawerOverlay.classList.toggle('active', open);
   },
 
-  async loadProducts() {
+  _applyFiltersAndSort(list) {
     const category = this.currentCategory || 'all';
     const search = this.elements.searchInput ? this.elements.searchInput.value.trim().toLowerCase() : '';
     const sort = this.elements.sortSelect ? this.elements.sortSelect.value : 'default';
 
-    // 1. Instant zero-latency render from GT_PRODUCTS_STORE
-    if (window.GT_PRODUCTS_STORE) {
-      let prods = window.GT_PRODUCTS_STORE.getAllProducts();
-      if (category && category !== 'all') {
-        prods = prods.filter(p => p.category && p.category.toLowerCase() === category.toLowerCase());
-      }
-      if (search) {
-        prods = prods.filter(p =>
-          (p.title && p.title.toLowerCase().includes(search)) ||
-          (p.description && p.description.toLowerCase().includes(search))
-        );
-      }
-      if (sort === 'price-asc') prods.sort((a, b) => Number(a.price) - Number(b.price));
-      else if (sort === 'price-desc') prods.sort((a, b) => Number(b.price) - Number(a.price));
-      else if (sort === 'name') prods.sort((a, b) => (a.title || '').localeCompare(b.title || ''));
-
-      this.products = prods;
-      this.renderProductsGrid();
+    let prods = [...list];
+    if (category && category !== 'all') {
+      prods = prods.filter(p => p.category && p.category.toLowerCase() === category.toLowerCase());
     }
+    if (search) {
+      prods = prods.filter(p =>
+        (p.title && p.title.toLowerCase().includes(search)) ||
+        (p.description && p.description.toLowerCase().includes(search)) ||
+        (p.category && p.category.toLowerCase().includes(search))
+      );
+    }
+    if (sort === 'price-asc') prods.sort((a, b) => Number(a.price) - Number(b.price));
+    else if (sort === 'price-desc') prods.sort((a, b) => Number(b.price) - Number(a.price));
+    else if (sort === 'name') prods.sort((a, b) => (a.title || '').localeCompare(b.title || ''));
+    else if (sort === 'stock-desc') prods.sort((a, b) => Number(b.stock || 0) - Number(a.stock || 0));
+    else if (sort === 'newest') prods.sort((a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0));
 
-    // 2. Non-blocking background sync with backend server if present
-    const params = new URLSearchParams();
-    if (category && category !== 'all') params.append('category', category);
-    if (search) params.append('search', search);
-    if (sort && sort !== 'default') params.append('sort', sort);
+    return prods;
+  },
 
-    try {
-      const res = await fetch(`/api/products?${params.toString()}`);
-      const contentType = res.headers.get('content-type') || '';
-      if (contentType.includes('application/json')) {
-        const data = await res.json();
-        if (data.success && Array.isArray(data.products) && data.products.length > 0) {
-          const custom = window.GT_PRODUCTS_STORE ? window.GT_PRODUCTS_STORE.getCustomProducts() : [];
-          const deleted = window.GT_PRODUCTS_STORE ? window.GT_PRODUCTS_STORE.getDeletedIds() : [];
-          const customIds = new Set(custom.map(c => c.id));
-          const merged = [...custom];
-          data.products.forEach(p => {
-            if (!customIds.has(p.id) && !deleted.includes(p.id)) {
-              merged.push(p);
-            }
-          });
-          let filtered = merged;
-          if (category && category !== 'all') {
-            filtered = filtered.filter(p => p.category && p.category.toLowerCase() === category.toLowerCase());
-          }
-          if (search) {
-            filtered = filtered.filter(p =>
-              (p.title && p.title.toLowerCase().includes(search)) ||
-              (p.description && p.description.toLowerCase().includes(search))
-            );
-          }
-          if (sort === 'price-asc') filtered.sort((a, b) => Number(a.price) - Number(b.price));
-          else if (sort === 'price-desc') filtered.sort((a, b) => Number(b.price) - Number(a.price));
-          else if (sort === 'name') filtered.sort((a, b) => (a.title || '').localeCompare(b.title || ''));
+  async loadProducts() {
+    // 1. Instant 0ms render from local + cached cloud products
+    if (window.GT_PRODUCTS_STORE) {
+      this.products = this._applyFiltersAndSort(window.GT_PRODUCTS_STORE.getAllProducts());
+      this.renderProductsGrid();
 
-          this.products = filtered;
+      // 2. Non-blocking cross-device sync (Supabase REST + backend API)
+      try {
+        const synced = await window.GT_PRODUCTS_STORE.syncWithCloud();
+        if (Array.isArray(synced)) {
+          this.products = this._applyFiltersAndSort(synced);
           this.renderProductsGrid();
         }
+      } catch (err) {
+        // Offline resilience already active
       }
-    } catch (err) {
-      // Offline or static Netlify host fallback already applied
     }
   },
 

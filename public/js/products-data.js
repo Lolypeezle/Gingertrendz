@@ -265,14 +265,141 @@ const GT_DEFAULT_PRODUCTS = [
   }
 ];
 
+window.GT_SUPABASE_CLIENT = {
+  url: 'https://nlvtvewnnbzupnjmmmir.supabase.co',
+  key: 'sb_publishable_8fAQLxwaGo4752NE018n0Q_6IBAuTmC',
+
+  async _fetchWithTimeout(resource, options = {}, timeoutMs = 4500) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    try {
+      const headers = {
+        'apikey': this.key,
+        'Authorization': `Bearer ${this.key}`,
+        ...(options.headers || {})
+      };
+      return await fetch(resource, { ...options, headers, signal: controller.signal });
+    } finally {
+      clearTimeout(timer);
+    }
+  },
+
+  async fetchProducts() {
+    try {
+      const res = await this._fetchWithTimeout(`${this.url}/rest/v1/products?select=*&order=created_at.desc`);
+      if (!res.ok) return null;
+      const data = await res.json();
+      return Array.isArray(data) ? data : null;
+    } catch (e) {
+      return null;
+    }
+  },
+
+  async upsertProduct(product) {
+    if (!product || !product.id) return false;
+    try {
+      const row = {
+        id: product.id,
+        title: product.title,
+        category: product.category,
+        price: Number(product.price) || 0,
+        description: product.description || '',
+        image: product.image || 'assets/images_opt/product_hoodie_1793575280654.jpg',
+        color: product.color || '#C08552',
+        stock: Number(product.stock) || 0,
+        sizes: product.sizes || ['XS', 'S', 'M', 'L', 'XL', 'XXL'],
+        size_stock: product.sizeStock || product.size_stock || {},
+        badge: product.badge || 'New Drop',
+        created_at: product.created_at || new Date().toISOString(),
+        updated_at: product.updated_at || new Date().toISOString()
+      };
+      const res = await this._fetchWithTimeout(`${this.url}/rest/v1/products?on_conflict=id`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Prefer': 'resolution=merge-duplicates,return=minimal'
+        },
+        body: JSON.stringify(row)
+      }, 6000);
+      return res.ok;
+    } catch (e) {
+      return false;
+    }
+  },
+
+  async deleteProduct(id) {
+    if (!id) return false;
+    try {
+      const res = await this._fetchWithTimeout(`${this.url}/rest/v1/products?id=eq.${encodeURIComponent(id)}`, {
+        method: 'DELETE'
+      });
+      return res.ok;
+    } catch (e) {
+      return false;
+    }
+  }
+};
+
 window.GT_PRODUCTS_STORE = {
   STORAGE_KEY_CUSTOM: 'gt_custom_products_v2',
+  STORAGE_KEY_CLOUD: 'gt_cloud_products_v2',
   STORAGE_KEY_DELETED: 'gt_deleted_product_ids_v2',
   STORAGE_KEY_WISHLIST: 'gt_wishlist_v2',
   STORAGE_KEY_CUSTOMER_ORDERS: 'gt_customer_orders_v2',
   _memoryCustomProducts: null,
+  _memoryCloudProducts: null,
+  _legacyChecked: false,
+
+  _migrateLegacyProducts() {
+    if (this._legacyChecked) return;
+    this._legacyChecked = true;
+    try {
+      const legacyKeys = ['gt_custom_products', 'gt_products', 'gt_products_v1', 'gingertrendz_products'];
+      let current = [];
+      try {
+        const raw = localStorage.getItem(this.STORAGE_KEY_CUSTOM);
+        if (raw) current = JSON.parse(raw) || [];
+      } catch (e) { current = []; }
+
+      const existingIds = new Set(current.map(p => p.id));
+      let changed = false;
+
+      legacyKeys.forEach(k => {
+        try {
+          const val = localStorage.getItem(k);
+          if (!val) return;
+          const parsed = JSON.parse(val);
+          if (Array.isArray(parsed)) {
+            parsed.forEach(item => {
+              if (item && item.id && item.title && !existingIds.has(item.id)) {
+                current.unshift(item);
+                existingIds.add(item.id);
+                changed = true;
+              }
+            });
+          }
+        } catch (e) { }
+      });
+
+      if (changed) {
+        this._memoryCustomProducts = current;
+        try {
+          localStorage.setItem(this.STORAGE_KEY_CUSTOM, JSON.stringify(current));
+        } catch (e) { }
+      }
+    } catch (e) { }
+  },
+
+  _normalizeImagePath(img) {
+    if (!img || typeof img !== 'string') return 'assets/images_opt/product_hoodie_1793575280654.jpg';
+    if (img.startsWith('assets/images/') && !img.includes('logo.png')) {
+      return img.replace('assets/images/', 'assets/images_opt/');
+    }
+    return img;
+  },
 
   getCustomProducts() {
+    this._migrateLegacyProducts();
     try {
       const data = localStorage.getItem(this.STORAGE_KEY_CUSTOM);
       if (data) {
@@ -288,6 +415,30 @@ window.GT_PRODUCTS_STORE = {
     return Array.isArray(this._memoryCustomProducts) ? this._memoryCustomProducts : [];
   },
 
+  getCloudProducts() {
+    try {
+      const data = localStorage.getItem(this.STORAGE_KEY_CLOUD);
+      if (data) {
+        const parsed = JSON.parse(data);
+        if (Array.isArray(parsed)) {
+          this._memoryCloudProducts = parsed;
+          return parsed;
+        }
+      }
+    } catch (e) { }
+    return Array.isArray(this._memoryCloudProducts) ? this._memoryCloudProducts : [];
+  },
+
+  setCloudProducts(list) {
+    if (!Array.isArray(list)) return;
+    this._memoryCloudProducts = list;
+    try {
+      localStorage.setItem(this.STORAGE_KEY_CLOUD, JSON.stringify(list));
+    } catch (e) {
+      // If quota tight, keep in memory for session
+    }
+  },
+
   getDeletedIds() {
     try {
       const data = localStorage.getItem(this.STORAGE_KEY_DELETED);
@@ -299,33 +450,78 @@ window.GT_PRODUCTS_STORE = {
 
   getAllProducts() {
     const custom = this.getCustomProducts();
+    const cloud = this.getCloudProducts();
     const deleted = this.getDeletedIds();
 
-    // Map custom products by ID for instant override
-    const customMap = new Map();
-    custom.forEach(p => customMap.set(p.id, p));
-
-    // Combine custom and default items (excluding deleted)
+    const seenIds = new Set();
     const result = [];
 
-    // Add custom/new items first
-    custom.forEach(p => {
-      if (!deleted.includes(p.id)) {
-        result.push(this.ensureMetadata(p));
-      }
-    });
+    const pushIfNew = (p) => {
+      if (!p || !p.id || deleted.includes(p.id) || seenIds.has(p.id)) return;
+      seenIds.add(p.id);
+      result.push(this.ensureMetadata({ ...p }));
+    };
 
-    // Add default items that haven't been deleted or overridden
-    GT_DEFAULT_PRODUCTS.forEach(p => {
-      if (!deleted.includes(p.id) && !customMap.has(p.id)) {
-        result.push(this.ensureMetadata(p));
-      }
-    });
+    // 1. Custom products created/updated locally first (sorted newest first)
+    custom.forEach(pushIfNew);
+    // 2. Cloud-synced products from Supabase / server (created on any phone or laptop)
+    cloud.forEach(pushIfNew);
+    // 3. Built-in defaults
+    GT_DEFAULT_PRODUCTS.forEach(pushIfNew);
 
     return result;
   },
 
+  async syncWithCloud() {
+    const custom = this.getCustomProducts();
+    const deleted = this.getDeletedIds();
+    let remote = null;
+
+    // 1. Check local Node API first (only if JSON responds)
+    try {
+      const res = await fetch('/api/products');
+      const ct = res.headers.get('content-type') || '';
+      if (res.ok && ct.includes('application/json')) {
+        const data = await res.json();
+        if (data.success && Array.isArray(data.products)) {
+          remote = data.products;
+        }
+      }
+    } catch (e) { }
+
+    // 2. Always sync with Supabase REST API for cross-device persistence (phone <-> laptop)
+    if (window.GT_SUPABASE_CLIENT) {
+      const sbProducts = await window.GT_SUPABASE_CLIENT.fetchProducts();
+      if (Array.isArray(sbProducts)) {
+        remote = sbProducts;
+
+        // Auto-push any previously uploaded local custom products that aren't in Supabase yet
+        const sbIds = new Set(sbProducts.map(p => p.id));
+        const unpushed = custom.filter(p => !sbIds.has(p.id) && !deleted.includes(p.id));
+        for (const item of unpushed) {
+          await window.GT_SUPABASE_CLIENT.upsertProduct(item);
+        }
+        if (unpushed.length > 0) {
+          const refreshed = await window.GT_SUPABASE_CLIENT.fetchProducts();
+          if (Array.isArray(refreshed)) remote = refreshed;
+        }
+      }
+    }
+
+    if (Array.isArray(remote)) {
+      const normalized = remote.map(p => this.ensureMetadata({
+        ...p,
+        sizeStock: p.sizeStock || p.size_stock || {}
+      }));
+      this.setCloudProducts(normalized);
+    }
+
+    return this.getAllProducts();
+  },
+
   ensureMetadata(p) {
+    p.image = this._normalizeImagePath(p.image);
+    if (!p.sizeStock && p.size_stock) p.sizeStock = p.size_stock;
     if (!p.rating) p.rating = 4.9;
     if (!p.reviewsCount) p.reviewsCount = 24;
     if (!p.colors || !p.colors.length) {
@@ -336,7 +532,9 @@ window.GT_PRODUCTS_STORE = {
       ];
     }
     if (!p.gallery || !p.gallery.length) {
-      p.gallery = [p.image || 'assets/images_opt/product_hoodie_1793575280654.jpg'];
+      p.gallery = [p.image];
+    } else {
+      p.gallery = p.gallery.map(g => this._normalizeImagePath(g));
     }
     if (!p.reviews || !p.reviews.length) {
       p.reviews = [
@@ -480,8 +678,11 @@ window.GT_PRODUCTS_STORE = {
   },
 
   resetCatalog() {
+    this._memoryCustomProducts = [];
+    this._memoryCloudProducts = [];
     try {
       localStorage.removeItem(this.STORAGE_KEY_CUSTOM);
+      localStorage.removeItem(this.STORAGE_KEY_CLOUD);
       localStorage.removeItem(this.STORAGE_KEY_DELETED);
     } catch (e) { }
     return GT_DEFAULT_PRODUCTS;

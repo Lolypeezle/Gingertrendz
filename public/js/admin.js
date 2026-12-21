@@ -171,17 +171,11 @@ const AdminApp = {
 
   compressImageFile(file) {
     return new Promise((resolve) => {
-      const reader = new FileReader();
-      reader.onerror = () => resolve('');
-      reader.onload = (e) => {
-        const rawDataUrl = e.target.result;
-        const img = new Image();
-        img.onerror = () => resolve(rawDataUrl);
-        img.onload = () => {
-          try {
-            const maxDim = 800;
-            let width = img.width;
-            let height = img.height;
+      const renderToCanvas = (img, cleanup) => {
+        try {
+          const encode = (maxDim, quality) => {
+            let width = img.naturalWidth || img.width || 800;
+            let height = img.naturalHeight || img.height || 800;
             if (width > maxDim || height > maxDim) {
               if (width > height) {
                 height = Math.round((height * maxDim) / width);
@@ -196,12 +190,43 @@ const AdminApp = {
             canvas.height = height;
             const ctx = canvas.getContext('2d');
             ctx.drawImage(img, 0, 0, width, height);
-            const compressed = canvas.toDataURL('image/jpeg', 0.78);
-            resolve(compressed);
-          } catch (err) {
-            resolve(rawDataUrl);
+            return canvas.toDataURL('image/jpeg', quality);
+          };
+
+          let compressed = encode(800, 0.78);
+          if (compressed.length > 120000) {
+            compressed = encode(600, 0.65);
           }
+          if (cleanup) cleanup();
+          resolve(compressed);
+        } catch (err) {
+          if (cleanup) cleanup();
+          resolve('');
+        }
+      };
+
+      if (window.URL && URL.createObjectURL) {
+        const objectUrl = URL.createObjectURL(file);
+        const img = new Image();
+        img.onload = () => renderToCanvas(img, () => URL.revokeObjectURL(objectUrl));
+        img.onerror = () => {
+          URL.revokeObjectURL(objectUrl);
+          const reader = new FileReader();
+          reader.onerror = () => resolve('');
+          reader.onload = (e) => resolve(e.target.result || '');
+          reader.readAsDataURL(file);
         };
+        img.src = objectUrl;
+        return;
+      }
+
+      const reader = new FileReader();
+      reader.onerror = () => resolve('');
+      reader.onload = (e) => {
+        const rawDataUrl = e.target.result;
+        const img = new Image();
+        img.onerror = () => resolve(rawDataUrl);
+        img.onload = () => renderToCanvas(img, null);
         img.src = rawDataUrl;
       };
       reader.readAsDataURL(file);
@@ -216,6 +241,7 @@ const AdminApp = {
 
     if (fileInput) {
       fileInput.addEventListener('change', async () => {
+        if (previewImg) previewImg.dataset.compressedUrl = '';
         if (fileInput.files && fileInput.files[0]) {
           const compressedUrl = await this.compressImageFile(fileInput.files[0]);
           if (compressedUrl && previewImg && previewContainer) {
@@ -331,27 +357,10 @@ const AdminApp = {
   async fetchProducts() {
     if (window.GT_PRODUCTS_STORE) {
       this.products = window.GT_PRODUCTS_STORE.getAllProducts();
-    }
-    try {
-      const res = await fetch('/api/products');
-      const contentType = res.headers.get('content-type') || '';
-      if (contentType.includes('application/json')) {
-        const data = await res.json();
-        if (data.success && Array.isArray(data.products) && data.products.length > 0) {
-          const custom = window.GT_PRODUCTS_STORE ? window.GT_PRODUCTS_STORE.getCustomProducts() : [];
-          const deleted = window.GT_PRODUCTS_STORE ? window.GT_PRODUCTS_STORE.getDeletedIds() : [];
-          const customIds = new Set(custom.map(c => c.id));
-          const merged = [...custom];
-          data.products.forEach(p => {
-            if (!customIds.has(p.id) && !deleted.includes(p.id)) {
-              merged.push(p);
-            }
-          });
-          this.products = merged;
-        }
-      }
-    } catch (err) {
-      console.warn('Backend products endpoint unreachable, using client product store:', err);
+      this.renderInventoryTable();
+      try {
+        this.products = await window.GT_PRODUCTS_STORE.syncWithCloud();
+      } catch (e) { }
     }
     this.renderInventoryTable();
   },
@@ -872,7 +881,7 @@ const AdminApp = {
     }
 
     try {
-      // Check if an image was uploaded via file (compress reliably for fast loading & localStorage safety)
+      // Check if an image was uploaded via file (compress reliably for fast loading & cross-device Supabase sync)
       if (fileInput && fileInput.files && fileInput.files[0]) {
         const compressed = (previewImg && previewImg.dataset && previewImg.dataset.compressedUrl)
           ? previewImg.dataset.compressedUrl
@@ -880,24 +889,24 @@ const AdminApp = {
 
         if (compressed) {
           imageUrl = compressed;
-        }
-
-        try {
-          const formData = new FormData();
-          formData.append('image', fileInput.files[0]);
-          const uploadRes = await fetch('/api/upload', {
-            method: 'POST',
-            body: formData
-          });
-          const contentType = uploadRes.headers.get('content-type') || '';
-          if (contentType.includes('application/json')) {
-            const uploadData = await uploadRes.json();
-            if (uploadData.success && uploadData.url) {
-              imageUrl = uploadData.url;
+        } else {
+          try {
+            const formData = new FormData();
+            formData.append('image', fileInput.files[0]);
+            const uploadRes = await fetch('/api/upload', {
+              method: 'POST',
+              body: formData
+            });
+            const contentType = uploadRes.headers.get('content-type') || '';
+            if (contentType.includes('application/json')) {
+              const uploadData = await uploadRes.json();
+              if (uploadData.success && uploadData.url) {
+                imageUrl = uploadData.url;
+              }
             }
+          } catch (err) {
+            // Keep default fallback
           }
-        } catch (err) {
-          // Fallback to compressed data URL already captured
         }
       }
 
@@ -930,50 +939,58 @@ const AdminApp = {
       };
 
       // 1. Immediately save to client-side store for zero-latency response & offline resilience
+      let savedProduct = null;
       if (window.GT_PRODUCTS_STORE) {
-        window.GT_PRODUCTS_STORE.saveProduct(payload, id);
+        savedProduct = window.GT_PRODUCTS_STORE.saveProduct(payload, id);
       }
 
-      // 2. Dispatch to backend if available (awaited briefly so reload/sync stays consistent)
-      try {
-        const endpoint = id ? `/api/products/${id}` : '/api/products';
-        const method = id ? 'PUT' : 'POST';
-        await fetch(endpoint, {
+      // 2. Sync to Supabase cloud database so Phone <-> Laptop <-> All Users see it live
+      const cloudTasks = [];
+      if (window.GT_SUPABASE_CLIENT && savedProduct) {
+        cloudTasks.push(window.GT_SUPABASE_CLIENT.upsertProduct(savedProduct));
+      }
+      // Also sync to local Node server if running
+      const endpoint = id ? `/api/products/${id}` : '/api/products';
+      const method = id ? 'PUT' : 'POST';
+      cloudTasks.push(
+        fetch(endpoint, {
           method,
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload)
-        });
-      } catch (_) { }
+          body: JSON.stringify(savedProduct || payload)
+        }).catch(() => { })
+      );
+      await Promise.allSettled(cloudTasks);
 
       // 3. Instant UI feedback
       const msg = id ? '✓ Product updated successfully' : '✓ Product added! Displaying live on the storefront...';
       if (window.StoreApp) window.StoreApp.showToast(msg);
       this.closeProductModal();
 
-      // 4. Update admin tables, stats, and storefront immediately
-      await this.fetchProducts();
-      this.renderInventoryTable();
-      this.renderOverview();
+      // 4. Immediately show the newly added product on the front page storefront, then finish cloud refresh
       if (window.StoreApp) {
-        // Ensure storefront filter shows all items so the newly uploaded product is immediately visible
         window.StoreApp.currentCategory = 'all';
         if (window.StoreApp.elements.searchInput) window.StoreApp.elements.searchInput.value = '';
         if (window.StoreApp.elements.navSearchInput) window.StoreApp.elements.navSearchInput.value = '';
+        if (window.StoreApp.elements.sortSelect) window.StoreApp.elements.sortSelect.value = 'default';
         if (window.StoreApp.elements.categoryChips) {
           window.StoreApp.elements.categoryChips.forEach(c => {
             c.classList.toggle('active', c.getAttribute('data-category') === 'all');
           });
         }
 
-        await window.StoreApp.loadProducts();
-
-        // Automatically transition to the customer storefront interface and reveal the new product
+        if (window.GT_PRODUCTS_STORE) {
+          window.StoreApp.products = window.StoreApp._applyFiltersAndSort(window.GT_PRODUCTS_STORE.getAllProducts());
+          window.StoreApp.renderProductsGrid();
+        }
         window.StoreApp.showView('storefront');
         const grid = document.getElementById('products-grid');
         if (grid) {
           grid.scrollIntoView({ behavior: 'auto', block: 'start' });
         }
+
+        window.StoreApp.loadProducts().catch(() => { });
       }
+      this.fetchProducts().then(() => this.renderOverview()).catch(() => { });
     } finally {
       if (submitBtn) {
         submitBtn.disabled = false;
@@ -996,9 +1013,10 @@ const AdminApp = {
       window.GT_PRODUCTS_STORE.deleteProduct(id);
     }
 
-    try {
-      fetch(`/api/products/${id}`, { method: 'DELETE' }).catch(() => { });
-    } catch (err) { }
+    await Promise.allSettled([
+      window.GT_SUPABASE_CLIENT ? window.GT_SUPABASE_CLIENT.deleteProduct(id) : Promise.resolve(),
+      fetch(`/api/products/${id}`, { method: 'DELETE' }).catch(() => { })
+    ]);
 
     if (window.StoreApp) window.StoreApp.showToast('Product removed from catalog');
     await this.fetchProducts();
