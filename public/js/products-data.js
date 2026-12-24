@@ -6,6 +6,23 @@
 
 const GT_DEFAULT_PRODUCTS = [];
 
+// Clean out legacy cached dummy product IDs from localStorage
+(function purgeDummyProducts() {
+  const dummyIds = new Set(['gt-001', 'gt-002', 'gt-003', 'gt-004', 'gt-005', 'gt-006']);
+  ['gt_custom_products_v2', 'gt_cloud_products_v2'].forEach(key => {
+    try {
+      const raw = localStorage.getItem(key);
+      if (!raw) return;
+      const list = JSON.parse(raw);
+      if (!Array.isArray(list)) return;
+      const cleaned = list.filter(p => p && !dummyIds.has(p.id));
+      if (cleaned.length !== list.length) {
+        localStorage.setItem(key, JSON.stringify(cleaned));
+      }
+    } catch (e) {}
+  });
+})();
+
 window.GT_SUPABASE_CLIENT = {
   url: 'https://nlvtvewnnbzupnjmmmir.supabase.co',
   key: 'sb_publishable_8fAQLxwaGo4752NE018n0Q_6IBAuTmC',
