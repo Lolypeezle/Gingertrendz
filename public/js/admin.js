@@ -1007,7 +1007,12 @@ const AdminApp = {
   },
 
   async deleteProduct(id) {
-    if (!confirm('Are you sure you want to delete this product from the catalog?')) return;
+    const confirmed = await this._openConfirmModal(
+      'Delete Product',
+      'Are you sure you want to permanently remove this product from the catalog?',
+      'Delete Product'
+    );
+    if (!confirmed) return;
 
     if (window.GT_PRODUCTS_STORE) {
       window.GT_PRODUCTS_STORE.deleteProduct(id);
@@ -1015,7 +1020,7 @@ const AdminApp = {
 
     await Promise.allSettled([
       window.GT_SUPABASE_CLIENT ? window.GT_SUPABASE_CLIENT.deleteProduct(id) : Promise.resolve(),
-      fetch(`/api/products/${id}`, { method: 'DELETE' }).catch(() => { })
+      fetch(`/api/products/${encodeURIComponent(id)}`, { method: 'DELETE' }).catch(() => { })
     ]);
 
     if (window.StoreApp) window.StoreApp.showToast('Product removed from catalog');
@@ -1023,6 +1028,41 @@ const AdminApp = {
     this.renderInventoryTable();
     this.renderOverview();
     if (window.StoreApp) await window.StoreApp.loadProducts();
+  },
+
+  _openConfirmModal(title, message, confirmLabel = 'Confirm') {
+    return new Promise((resolve) => {
+      const existing = document.getElementById('gt-confirm-modal-overlay');
+      if (existing) existing.remove();
+
+      const overlay = document.createElement('div');
+      overlay.id = 'gt-confirm-modal-overlay';
+      overlay.className = 'gt-confirm-overlay';
+      overlay.innerHTML = `
+        <div class="gt-confirm-card" role="dialog" aria-modal="true" aria-labelledby="gt-confirm-title">
+          <h3 id="gt-confirm-title">${title}</h3>
+          <p>${message}</p>
+          <div class="gt-confirm-actions">
+            <button type="button" class="btn-table-action" id="gt-confirm-cancel">Cancel</button>
+            <button type="button" class="btn-table-action delete" id="gt-confirm-ok">${confirmLabel}</button>
+          </div>
+        </div>
+      `;
+
+      const cleanup = (result) => {
+        overlay.remove();
+        resolve(result);
+      };
+
+      overlay.addEventListener('click', (e) => {
+        if (e.target === overlay) cleanup(false);
+      });
+      overlay.querySelector('#gt-confirm-cancel').addEventListener('click', () => cleanup(false));
+      overlay.querySelector('#gt-confirm-ok').addEventListener('click', () => cleanup(true));
+
+      document.body.appendChild(overlay);
+      overlay.querySelector('#gt-confirm-ok').focus();
+    });
   },
 
   async updateOrderStatus(orderId, newStatus) {

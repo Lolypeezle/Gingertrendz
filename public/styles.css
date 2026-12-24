@@ -4505,3 +4505,86 @@ body.admin-mode .glass-floating-cart {
     grid-template-columns: 1fr;
   }
 }
+
+/* Responsive Buttons & In-Page Delete Confirmation Modal */
+button,
+.btn,
+.btn-table-action,
+.category-chip,
+.admin-nav-item {
+  touch-action: manipulation;
+  cursor: pointer;
+}
+
+.action-btn-group {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: flex-end;
+}
+
+.btn-table-action {
+  min-height: 36px;
+  padding: 6px 14px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  white-space: nowrap;
+}
+
+.gt-confirm-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 99999;
+  background: rgba(15, 7, 5, 0.78);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+.gt-confirm-card {
+  width: 100%;
+  max-width: 420px;
+  background: var(--bg-secondary, #4A241A);
+  border: 1px solid rgba(243, 233, 220, 0.25);
+  border-radius: 14px;
+  padding: 24px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
+  color: var(--text-primary, #F3E9DC);
+}
+
+.gt-confirm-card h3 {
+  margin: 0 0 10px;
+  font-size: 20px;
+}
+
+.gt-confirm-card p {
+  margin: 0 0 22px;
+  font-size: 14px;
+  opacity: 0.9;
+}
+
+.gt-confirm-actions {
+  display: flex;
+  gap: 10px;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+}
+
+@media (max-width: 640px) {
+  .gt-confirm-actions .btn-table-action {
+    flex: 1 1 120px;
+  }
+  .action-btn-group {
+    width: 100%;
+    justify-content: flex-start;
+  }
+  .btn-table-action {
+    min-height: 40px;
+    padding: 8px 16px;
+    font-size: 13px;
+  }
+}
